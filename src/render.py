@@ -107,7 +107,7 @@ TEMPLATE = r"""<!DOCTYPE html>
       faz a prova de hoje. Isso é repetido ao longo de todo o período (walk-forward). Nada de olhar o futuro
       e fingir que sabia.</div>
     <div class="step"><b>3. As duas notas</b>
-      <b>Acerto</b> é a porcentagem de dias em que a direção prevista aconteceu. <b>P&amp;L</b> é o dinheiro:
+      <strong>Acerto</strong> é a porcentagem de dias em que a direção prevista aconteceu. <strong>P&amp;L</strong> é o dinheiro:
       quanto renderia comprar/vender 1 real do ETF todo dia. As duas notas podem discordar — acertar muito
       com ganhos pequenos e erros grandes dá prejuízo.</div>
     <div class="step"><b>4. O teste do dia único</b>
@@ -239,14 +239,17 @@ function lineChart(container, models){
   const idx=new Map(dates.map((d,i)=>[d,i]));
   const series=models.map(m=>({m, pts:m.dates.map((d,i)=>[idx.get(d), m.curve[i]])}));
   const vals=series.flatMap(s=>s.pts.map(p=>p[1]));
-  const ymin=Math.min(0,...vals), ymax=Math.max(0,...vals);
+  let vmin=Math.min(0,...vals), vmax=Math.max(0,...vals);
+  const nice=(span)=>{const r=span/5, p=Math.pow(10,Math.floor(Math.log10(r))), n=r/p;
+    return (n<=1?1:n<=2?2:n<=5?5:10)*p;};
+  const ystep=nice(vmax-vmin);
+  const ymin=Math.floor(vmin/ystep)*ystep, ymax=Math.ceil(vmax/ystep)*ystep;
   const x=d=>PL+(W-PL-PR)*(d/(dates.length-1));
   const y=v=>PT+(H-PT-PB)*(1-(v-ymin)/(ymax-ymin));
   let svg=`<svg viewBox="0 0 ${W} ${H}" role="img">`;
   // grid
-  const ticks=5;
-  for(let i=0;i<=ticks;i++){
-    const v=ymin+(ymax-ymin)*i/ticks, yy=y(v);
+  for(let v=ymin; v<=ymax+1e-9; v+=ystep){
+    const yy=y(v);
     svg+=`<line x1="${PL}" x2="${W-PR}" y1="${yy}" y2="${yy}" stroke="var(--line)" stroke-width="1"/>`;
     svg+=`<text x="${PL-8}" y="${yy+4}" text-anchor="end" font-size="10" fill="var(--text2)">${v.toFixed(0)}%</text>`;
   }
